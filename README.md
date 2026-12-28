@@ -1,2 +1,59 @@
-# shmup-macroquad
-Proyecto de prueba hecho con macroquad y Rust, como base para seguir construyendo un shmup
+# Shmup en Rust y Macroquad
+
+Este proyecto nació como un ejercicio para aprender Rust y [Macroquad](https://macroquad.rs/) haciendo un juego de naves de desplazamiento vertical. La idea es que también sirva como punto de partida para tu propio juego: puedes empezar cambiando una oleada o un disparo sin tener que montar la ventana y los controles desde cero. El juego se llama Órbita y dibuja las naves, las balas y las explosiones con figuras geométricas, sin imágenes externas.
+
+Empiezas con **tres vidas** y un disparo recto. Esquiva las balas moradas y recoge los puntos que dejan los enemigos al caer. Algunos también sueltan mejoras: **Cadencia** dispara más rápido, **Cañón doble** añade dos disparos rectos laterales y **Apertura** añade dos disparos diagonales. Los escudos absorben un impacto por carga. Tras derrotar al primer jefe, puedes gastar puntos en el taller antes de salir hacia el segundo sector.
+
+## Descargar y jugar
+
+Necesitas [Rust estable y Cargo](https://www.rust-lang.org/tools/install) y un entorno gráfico de escritorio. En Debian o Ubuntu, instala las dependencias nativas si no las tienes:
+
+```bash
+sudo apt install build-essential pkg-config libudev-dev libx11-dev libxi-dev libgl1-mesa-dev
+```
+
+Descarga el código y ejecútalo:
+
+```bash
+git clone https://github.com/cblemke/shmup-macroquad.git
+cd shmup-macroquad
+cargo +stable run --locked
+```
+
+También puedes descargar el ZIP desde **Code → Download ZIP** en GitHub. Descomprímelo y ejecuta el último comando desde la carpeta que contiene `Cargo.toml`. Para compilar con optimizaciones, usa `cargo +stable build --release --locked`.
+
+| Acción | Teclado | Mando |
+|---|---|---|
+| Mover la nave | WASD o flechas | Stick izquierdo o cruceta |
+| Disparar | Espacio | A, RB o RT |
+| Pausar | Esc o P | Start |
+| Elegir en el taller | Arriba/abajo o W/S | Stick izquierdo o cruceta |
+| Confirmar | Intro o Espacio | A |
+
+Los nombres de botones del mando siguen la disposición de Xbox.
+
+## Cómo funciona
+
+1. [`src/main.rs`](src/main.rs) abre la ventana y ejecuta el bucle: leer controles, actualizar el juego, dibujar y ceder el turno a Macroquad con `next_frame().await`. El tiempo transcurrido entre fotogramas determina cuánto se mueven los objetos.
+2. [`src/input.rs`](src/input.rs) convierte los eventos de teclado y de [Gilrs](https://docs.rs/gilrs/) en las mismas acciones. La lógica del juego no tiene que saber de qué dispositivo vienen.
+3. [`src/game.rs`](src/game.rs) decide qué pasa: oleadas, disparos, impactos, recompensas, compras y cambios de pantalla. Por ejemplo, para detectar un impacto también se comprueba el tramo que recorrió la bala durante el fotograma, no solo su posición final.
+4. [`src/view.rs`](src/view.rs) dibuja el estado actual. La nave se forma con triángulos, los impactos en enemigos se marcan en rojo y el HUD muestra vidas, escudos, mejoras y puntos disponibles.
+
+## Ideas para ampliarlo
+
+- **Ajustar la dificultad.** Experimenta con la cadencia en `fire`, el ritmo de las oleadas en `update_wave` o los precios en `Upgrade::price`, dentro de [`game.rs`](src/game.rs).
+- **Añadir un tercer sector.** Extrae las oleadas, las estadísticas del jefe y el nombre de cada sector a una configuración común. Así podrás añadir niveles sin repartir casos especiales entre la lógica y la interfaz.
+- **Crear enemigos y jefes con personalidad.** Prueba formaciones, ataques que se anuncien antes de salir o un segundo patrón que se active cuando el jefe pierde la mitad de la vida.
+- **Personalizar el juego.** Empieza por sustituir una de las naves geométricas por un sprite, añadir efectos de sonido o permitir reasignar teclas y botones.
+
+Después de un cambio, puedes verificar el formato, ejecutar las pruebas y revisar el código con Clippy:
+
+```bash
+cargo +stable fmt --check
+cargo +stable test --locked
+cargo +stable clippy --locked --all-targets -- -D warnings
+```
+
+## Licencia
+
+El proyecto se publica bajo la [licencia Apache 2.0](LICENSE).
