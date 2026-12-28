@@ -8,7 +8,7 @@ Empiezas con **tres vidas** y un disparo recto. Esquiva las balas moradas y reco
 
 ## Descargar y jugar
 
-En **Windows de 64 bits**, puedes descargar el [ZIP de Órbita para Windows](https://github.com/cblemke/shmup-macroquad/releases/download/v0.1.0/orbita-windows-x64.zip), extraerlo y abrir `shmup.exe` sin instalar Rust.
+En **Windows de 64 bits**, puedes descargar el [ZIP de Órbita para Windows](https://github.com/cblemke/shmup-macroquad/releases/latest/download/orbita-windows-x64.zip), extraerlo y abrir `shmup.exe` sin instalar Rust. Si habías descargado la versión 0.1.0 y no se abría, descarga la 0.1.1 o una posterior.
 
 ### Ejecutar desde el código fuente
 
