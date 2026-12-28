@@ -12,10 +12,10 @@ const PURPLE: Color = Color::from_rgba(197, 116, 255, 255);
 const GOLD: Color = Color::from_rgba(255, 214, 118, 255);
 const HIT: Color = Color::from_rgba(255, 82, 102, 255);
 
-pub fn draw(game: &Game, time: f32) {
+pub fn draw(game: &Game, time: f32, gamepad_status: &str) {
     background(game.level, time);
     if game.phase == Phase::Title {
-        title();
+        title(gamepad_status);
         return;
     }
 
@@ -73,7 +73,7 @@ fn background(level: usize, time: f32) {
     }
 }
 
-fn title() {
+fn title(gamepad_status: &str) {
     let center = WIDTH / 2.0;
     for radius in [71.0, 95.0] {
         draw_circle_lines(center, 228.0, radius, 1.0, LINE);
@@ -90,6 +90,7 @@ fn title() {
     centered("Mover: WASD, flechas, stick o cruceta", 584.0, 19, STEEL);
     centered("Disparar: Espacio, A, RB o RT", 613.0, 19, STEEL);
     centered("Pausa: Esc, P o Start", 642.0, 19, MUTED);
+    centered(gamepad_status, 704.0, 17, MUTED);
 }
 
 fn flight(game: &Game, time: f32) {

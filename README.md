@@ -4,7 +4,13 @@ Este proyecto nació como un ejercicio para aprender Rust y [Macroquad](https://
 
 Empiezas con **tres vidas** y un disparo recto. Esquiva las balas moradas y recoge los puntos que dejan los enemigos al caer. Algunos también sueltan mejoras: **Cadencia** dispara más rápido, **Cañón doble** añade dos disparos rectos laterales y **Apertura** añade dos disparos diagonales. Los escudos absorben un impacto por carga. Tras derrotar al primer jefe, puedes gastar puntos en el taller antes de salir hacia el segundo sector.
 
+![Partida en el primer sector: la nave dispara entre varios enemigos, balas moradas y una mejora de cadencia.](docs/orbita.png)
+
 ## Descargar y jugar
+
+En **Windows de 64 bits**, puedes descargar el [ZIP de Órbita para Windows](https://github.com/cblemke/shmup-macroquad/releases/download/v0.1.0/orbita-windows-x64.zip), extraerlo y abrir `shmup.exe` sin instalar Rust.
+
+### Ejecutar desde el código fuente
 
 Necesitas [Rust estable y Cargo](https://www.rust-lang.org/tools/install) y un entorno gráfico de escritorio. En Debian o Ubuntu, instala las dependencias nativas si no las tienes:
 
@@ -31,6 +37,8 @@ También puedes descargar el ZIP desde **Code → Download ZIP** en GitHub. Desc
 | Confirmar | Intro o Espacio | A |
 
 Los nombres de botones del mando siguen la disposición de Xbox.
+
+Si juegas en **WSL** y el título no detecta el mando, abre la versión nativa de Windows con el mando conectado al equipo. La ventana de Linux puede abrirse en Windows, pero eso no implica que WSL reciba el dispositivo. Para compilar la versión nativa tú mismo, ejecuta `cargo +stable run --locked` con Rust para Windows desde PowerShell, no desde WSL.
 
 ## Cómo funciona
 

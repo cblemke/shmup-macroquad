@@ -12,6 +12,7 @@ pub struct Input {
 
 pub struct Controls {
     pads: Option<Gilrs>,
+    running_in_wsl: bool,
     previous_pad_navigation: i32,
 }
 
@@ -26,7 +27,25 @@ impl Controls {
         };
         Self {
             pads,
+            running_in_wsl: cfg!(target_os = "linux")
+                && std::env::var_os("WSL_DISTRO_NAME").is_some(),
             previous_pad_navigation: 0,
+        }
+    }
+
+    pub fn gamepad_status(&self) -> &'static str {
+        if self
+            .pads
+            .as_ref()
+            .is_some_and(|pads| pads.gamepads().next().is_some())
+        {
+            "Mando conectado"
+        } else if self.running_in_wsl {
+            "WSL no detecta el mando · Prueba la versión de Windows"
+        } else if self.pads.is_none() {
+            "No se pudo iniciar el mando · Teclado disponible"
+        } else {
+            "Sin mando conectado · Teclado disponible"
         }
     }
 

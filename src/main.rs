@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod game;
 mod input;
 mod view;
@@ -28,7 +30,7 @@ async fn main() {
         let dt = get_frame_time().min(1.0 / 30.0);
         game.update(input, dt);
 
-        view::draw(&game, get_time() as f32);
+        view::draw(&game, get_time() as f32, controls.gamepad_status());
         next_frame().await;
     }
 }
