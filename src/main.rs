@@ -1,11 +1,13 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod art;
 mod game;
 mod input;
 mod view;
 
 use macroquad::prelude::*;
 
+use art::Art;
 use game::{Game, HEIGHT, WIDTH};
 use input::Controls;
 
@@ -22,6 +24,7 @@ fn window() -> Conf {
 
 #[macroquad::main(window)]
 async fn main() {
+    let art = Art::load().await;
     let mut game = Game::new();
     let mut controls = Controls::new();
 
@@ -30,7 +33,7 @@ async fn main() {
         let dt = get_frame_time().min(1.0 / 30.0);
         game.update(input, dt);
 
-        view::draw(&game, get_time() as f32, controls.gamepad_status());
+        view::draw(&game, &art, get_time() as f32, controls.gamepad_status());
         next_frame().await;
     }
 }

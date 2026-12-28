@@ -1,5 +1,6 @@
 use macroquad::prelude::*;
 
+use crate::art::{Art, ShipArt};
 use crate::game::{Boss, Game, HEIGHT, HUD_HEIGHT, Loot, Phase, Upgrade, WIDTH};
 
 const INK: Color = Color::from_rgba(9, 12, 24, 255);
@@ -11,15 +12,16 @@ const ACCENT: Color = Color::from_rgba(106, 232, 224, 255);
 const PURPLE: Color = Color::from_rgba(197, 116, 255, 255);
 const GOLD: Color = Color::from_rgba(255, 214, 118, 255);
 const HIT: Color = Color::from_rgba(255, 82, 102, 255);
+const SHIP_FRAME_RATE: f32 = 8.0;
 
-pub fn draw(game: &Game, time: f32, gamepad_status: &str) {
-    background(game.level, time);
+pub fn draw(game: &Game, art: &Art, time: f32, gamepad_status: &str) {
+    background(art.background.as_ref(), game.level, time);
     if game.phase == Phase::Title {
-        title(gamepad_status);
+        title(art.ship.as_ref(), time, gamepad_status);
         return;
     }
 
-    flight(game, time);
+    flight(game, art.ship.as_ref(), time);
     hud(game);
 
     match game.phase {
@@ -28,15 +30,29 @@ pub fn draw(game: &Game, time: f32, gamepad_status: &str) {
             centered("Pausa", 347.0, 42, STEEL);
             centered("Intro / A para continuar", 395.0, 21, MUTED);
         }
-        Phase::Shop => shop(game),
+        Phase::Shop => shop(game, art.portrait.as_ref()),
         Phase::Defeat => end_screen(game, "Fin de la partida", HIT),
         Phase::Victory => end_screen(game, "Misión cumplida", ACCENT),
         _ => {}
     }
 }
 
-fn background(level: usize, time: f32) {
+fn background(texture: Option<&Texture2D>, level: usize, time: f32) {
     clear_background(INK);
+    if let Some(texture) = texture {
+        draw_texture_ex(
+            texture,
+            0.0,
+            0.0,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(WIDTH, HEIGHT)),
+                ..Default::default()
+            },
+        );
+        return;
+    }
+
     let haze = if level == 1 {
         Color::from_rgba(14, 22, 38, 255)
     } else {
@@ -73,14 +89,14 @@ fn background(level: usize, time: f32) {
     }
 }
 
-fn title(gamepad_status: &str) {
+fn title(ship: Option<&ShipArt>, time: f32, gamepad_status: &str) {
     let center = WIDTH / 2.0;
     for radius in [71.0, 95.0] {
         draw_circle_lines(center, 228.0, radius, 1.0, LINE);
     }
     draw_line(center - 115.0, 228.0, center - 60.0, 228.0, 1.0, LINE);
     draw_line(center + 60.0, 228.0, center + 115.0, 228.0, 1.0, LINE);
-    player_ship(vec2(center, 228.0), 2.6);
+    player_ship(ship, vec2(center, 228.0), 2.6, time);
     centered("ÓRBITA", 389.0, 77, STEEL);
     centered("Dos sectores. Tres vidas.", 433.0, 24, MUTED);
 
@@ -93,7 +109,7 @@ fn title(gamepad_status: &str) {
     centered(gamepad_status, 704.0, 17, MUTED);
 }
 
-fn flight(game: &Game, time: f32) {
+fn flight(game: &Game, ship: Option<&ShipArt>, time: f32) {
     for pickup in &game.pickups {
         let point = pickup.position;
         match pickup.loot {
@@ -174,7 +190,7 @@ fn flight(game: &Game, time: f32) {
             p + vec2(0.0, 21.0 + (time * 39.0).sin() * 4.0),
             ACCENT,
         );
-        player_ship(p, 1.0);
+        player_ship(ship, p, 1.0, time);
         for layer in 0..player.shields {
             draw_circle_lines(p.x, p.y, 23.0 + f32::from(layer) * 4.0, 1.5, SKYBLUE);
         }
@@ -223,7 +239,20 @@ fn flight(game: &Game, time: f32) {
     }
 }
 
-fn player_ship(p: Vec2, scale: f32) {
+fn player_ship(art: Option<&ShipArt>, p: Vec2, scale: f32, time: f32) {
+    if let Some(ship) = art {
+        let frame = (time * SHIP_FRAME_RATE) as u32 % ship.frames;
+        let frame_width = ship.texture.width() / ship.frames as f32;
+        let source = Rect::new(
+            frame as f32 * frame_width,
+            0.0,
+            frame_width,
+            ship.texture.height(),
+        );
+        draw_sprite(&ship.texture, source, p, 36.0 * scale);
+        return;
+    }
+
     let nose = p + vec2(0.0, -18.0) * scale;
     let tail = p + vec2(0.0, 10.0) * scale;
     draw_triangle(nose, p + vec2(-17.0, 15.0) * scale, tail, STEEL);
@@ -310,8 +339,16 @@ fn hud(game: &Game) {
     }
 }
 
-fn shop(game: &Game) {
+fn shop(game: &Game, portrait: Option<&Texture2D>) {
     panel(137.0, 486.0);
+    if let Some(portrait) = portrait {
+        let line = if game.selected == Upgrade::SHOP.len() {
+            "Cuando quieras, al segundo sector."
+        } else {
+            "Puedes gastar aquí los puntos que recogiste."
+        };
+        draw_dialogue(portrait, "Mecánica", line);
+    }
     centered("Taller orbital", 193.0, 41, STEEL);
     centered(&format!("Saldo: {} puntos", game.credits), 229.0, 24, GOLD);
     for (index, upgrade) in Upgrade::SHOP.into_iter().enumerate() {
@@ -345,6 +382,32 @@ fn shop(game: &Game) {
         595.0,
         17,
         MUTED,
+    );
+}
+
+// Punto de partida para dibujar un personaje hablando, sin cambiar las reglas del taller.
+fn draw_dialogue(portrait: &Texture2D, speaker: &str, line: &str) {
+    draw_rectangle(33.0, 77.0, WIDTH - 66.0, 50.0, PANEL);
+    draw_rectangle_lines(33.0, 77.0, WIDTH - 66.0, 50.0, 1.0, LINE);
+    let source = Rect::new(0.0, 0.0, portrait.width(), portrait.height());
+    draw_sprite(portrait, source, vec2(59.0, 102.0), 40.0);
+    draw_text(speaker, 88.0, 98.0, 19.0, ACCENT);
+    draw_text(line, 88.0, 117.0, 17.0, STEEL);
+}
+
+fn draw_sprite(texture: &Texture2D, source: Rect, center: Vec2, max_size: f32) {
+    let size = vec2(source.w, source.h) * (max_size / source.w.max(source.h));
+    let position = center - size / 2.0;
+    draw_texture_ex(
+        texture,
+        position.x,
+        position.y,
+        WHITE,
+        DrawTextureParams {
+            source: Some(source),
+            dest_size: Some(size),
+            ..Default::default()
+        },
     );
 }
 
