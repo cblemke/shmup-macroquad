@@ -5,9 +5,12 @@ use macroquad::prelude::*;
 pub struct Input {
     pub movement: Vec2,
     pub fire: bool,
+    pub boost: bool,
     pub confirm: bool,
     pub menu: bool,
     pub navigate: i32,
+    pub restore: bool,
+    pub click: Option<Vec2>,
 }
 
 pub struct Controls {
@@ -62,8 +65,11 @@ impl Controls {
                 ),
             ),
             fire: is_key_down(KeyCode::Space),
+            boost: key_down(KeyCode::LeftShift, KeyCode::RightShift),
             confirm: key_pressed(KeyCode::Enter, KeyCode::Space),
             menu: key_pressed(KeyCode::Escape, KeyCode::P),
+            restore: is_key_pressed(KeyCode::R),
+            click: is_mouse_button_pressed(MouseButton::Left).then(|| mouse_position().into()),
             navigate: direction(
                 key_pressed(KeyCode::Up, KeyCode::W),
                 key_pressed(KeyCode::Down, KeyCode::S),
@@ -75,6 +81,7 @@ impl Controls {
             while let Some(event) = pads.next_event() {
                 match event.event {
                     EventType::ButtonPressed(Button::South, _) => input.confirm = true,
+                    EventType::ButtonPressed(Button::North, _) => input.restore = true,
                     EventType::ButtonPressed(Button::Start, _) => input.menu = true,
                     _ => {}
                 }
@@ -96,9 +103,11 @@ impl Controls {
                 if movement.length_squared() > 0.2 * 0.2 {
                     input.movement += movement;
                 }
-                input.fire |= pad.is_pressed(Button::South)
-                    || pad.is_pressed(Button::RightTrigger)
-                    || pad.is_pressed(Button::RightTrigger2);
+                input.fire |= pad.is_pressed(Button::South) || pad.is_pressed(Button::RightTrigger);
+                input.boost |= pad.is_pressed(Button::RightTrigger2)
+                    || pad
+                        .button_data(Button::RightTrigger2)
+                        .is_some_and(|trigger| trigger.value() > 0.4);
                 if movement.y.abs() >= 0.55 {
                     pad_navigation = movement.y.signum() as i32;
                 }

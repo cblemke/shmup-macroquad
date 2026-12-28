@@ -6,3 +6,8 @@ edition = "2024"
 [dependencies]
 gilrs = "0.11"
 macroquad = "0.4.16"
+rodio = { version = "0.23", default-features = false, features = ["playback", "vorbis"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Habilita PulseAudio también para el CPAL que usa Rodio (incluido WSLg).
+cpal = { version = "0.18.2", features = ["pulseaudio"] }

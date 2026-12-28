@@ -2,20 +2,20 @@
 
 Este proyecto nació como un ejercicio para aprender Rust y [Macroquad](https://macroquad.rs/) haciendo un juego de naves de desplazamiento vertical. La idea es que también sirva como punto de partida para tu propio juego: puedes empezar cambiando una oleada o un disparo sin tener que montar la ventana y los controles desde cero. Órbita dibuja las naves, las balas y las explosiones con figuras geométricas de serie, y puedes sustituir parte de ese arte por tus propias imágenes.
 
-Empiezas con **tres vidas** y un disparo recto. Esquiva las balas moradas y recoge los puntos que dejan los enemigos al caer. Algunos también sueltan mejoras: **Cadencia** dispara más rápido, **Cañón doble** añade dos disparos rectos laterales y **Apertura** añade dos disparos diagonales. Los escudos absorben un impacto por carga. Tras derrotar al primer jefe, puedes gastar puntos en el taller antes de salir hacia el segundo sector.
+Empiezas con **tres vidas** y un disparo recto. Hay diez sectores, cada uno con su jefe. Los enemigos dejan monedas para gastar en el taller y, a veces, objetos que puedes usar en el momento.
 
 ![Partida en el primer sector: la nave dispara entre varios enemigos, balas moradas y una mejora de cadencia.](docs/orbita.png)
 
 ## Descargar y jugar
 
-En **Windows de 64 bits**, puedes descargar el [ZIP de Órbita para Windows](https://github.com/cblemke/shmup-macroquad/releases/latest/download/orbita-windows-x64.zip), extraerlo y abrir `shmup.exe` sin instalar Rust. Si habías descargado la versión 0.1.0 y no se abría, descarga la 0.1.1 o una posterior.
+En **Windows de 64 bits**, puedes descargar el [ZIP de Órbita para Windows](https://github.com/cblemke/shmup-macroquad/releases/latest/download/orbita-windows-x64.zip), extraerlo y abrir `shmup.exe` sin instalar Rust. El ZIP de la versión 0.1.1 contiene los dos sectores originales; para jugar los diez sectores y usar las mecánicas nuevas, compila el código fuente actual.
 
 ### Ejecutar desde el código fuente
 
 Necesitas [Rust estable y Cargo](https://www.rust-lang.org/tools/install) y un entorno gráfico de escritorio. En Debian o Ubuntu, instala las dependencias nativas si no las tienes:
 
 ```bash
-sudo apt install build-essential pkg-config libudev-dev libx11-dev libxi-dev libgl1-mesa-dev
+sudo apt install build-essential pkg-config libudev-dev libx11-dev libxi-dev libgl1-mesa-dev libasound2-dev
 ```
 
 Descarga el código y ejecútalo:
@@ -28,17 +28,78 @@ cargo +stable run --locked
 
 También puedes descargar el ZIP desde **Code → Download ZIP** en GitHub. Descomprímelo y ejecuta el último comando desde la carpeta que contiene `Cargo.toml`. Para compilar con optimizaciones, usa `cargo +stable build --release --locked`.
 
+### Compilar tu propio ejecutable de Windows
+
+Si ya tienes el código, no necesitas descargar la versión de GitHub. Instala [Rust en Windows](https://www.rust-lang.org/tools/install) y la carga de trabajo **Desarrollo para el escritorio con C++** de Visual Studio o Build Tools (incluye MSVC y el SDK de Windows). Abre **Developer PowerShell for VS** en la carpeta que contiene `Cargo.toml` y ejecuta:
+
+```powershell
+rustup toolchain install stable-x86_64-pc-windows-msvc
+cargo +stable-x86_64-pc-windows-msvc build --release --locked --target x86_64-pc-windows-msvc
+.\target\x86_64-pc-windows-msvc\release\shmup.exe
+```
+
+Los dos primeros comandos necesitan acceso a Internet si faltan el toolchain o las dependencias. Ejecuta el juego desde la raíz del proyecto si quieres que lea tus PNG en `assets/`. En WSL, un `cargo build` sin destino genera un ejecutable de Linux, no un `.exe`. Abre el `shmup.exe` de `target/x86_64-pc-windows-msvc/release/`: el `shmup.d` es un archivo de dependencias de Cargo, y el antiguo binario de `target/x86_64-pc-windows-gnu/` no es el ejecutable MSVC.
+
 | Acción | Teclado | Mando |
 |---|---|---|
 | Mover la nave | WASD o flechas | Stick izquierdo o cruceta |
-| Disparar | Espacio | A, RB o RT |
+| Disparar | Espacio | A o RB |
+| Activar propulsores | Shift (Mayús) | RT |
 | Pausar | Esc o P | Start |
-| Elegir en el taller | Arriba/abajo o W/S | Stick izquierdo o cruceta |
+| Elegir en los menús | Arriba/abajo o W/S | Stick izquierdo o cruceta |
 | Confirmar | Intro o Espacio | A |
+| Restaurar progreso (solo en el título) | Clic en el botón o R | Y |
 
-Los nombres de botones del mando siguen la disposición de Xbox.
+Mantener pulsado el disparo reduce la velocidad de la nave un **16 %**, también con los propulsores activos. Al soltarlo recuperas la velocidad al instante. Los nombres de botones del mando siguen la disposición de Xbox.
 
-Si juegas en **WSL** y el título no detecta el mando, abre la versión nativa de Windows con el mando conectado al equipo. La ventana de Linux puede abrirse en Windows, pero eso no implica que WSL reciba el dispositivo. Para compilar la versión nativa tú mismo, ejecuta `cargo +stable run --locked` con Rust para Windows desde PowerShell, no desde WSL.
+Si juegas en **WSL** y el título no detecta el mando, abre el ejecutable nativo de Windows con el mando conectado al equipo. La ventana de Linux puede abrirse en Windows, pero eso no implica que WSL reciba el dispositivo.
+
+## Modos de juego
+
+- **Partida normal:** recorres los diez sectores y compras mejoras con las monedas que recoges. En los dos primeros sectores predominan las naves pequeñas que caen con un disparo; las blindadas que disparan ráfagas son menos frecuentes.
+- **Modo libre:** elige uno de los diez sectores desde el título y prepara la nave en el taller. Todas las mejoras son gratis. La fila **Arma de vuelo** recorre los niveles del 0 al 6 sin tener que recogerlos, y puedes repostar hasta llenar el depósito. Las compras y monedas de este modo no se guardan ni alteran la campaña. Para cambiar de sector durante una prueba, pausa, vuelve al título y entra otra vez en modo libre.
+- **Modo experto:** comparte las monedas y mejoras guardadas con la partida normal. Los enemigos y jefes añaden una segunda tanda de balas más lenta, y los racimos y misiles sueltan el doble de fragmentos. Las naves sin armas siguen sin disparar.
+
+## Mejoras, propulsores y sectores
+
+| Durante el vuelo | Qué hace |
+|---|---|
+| Arma (A) | Cada recogida añade un nivel hasta el máximo que hayas desbloqueado. Se conserva entre sectores y vuelve a cero al perder una vida. |
+| Escudo (E) | El escudo azul protege de los impactos durante cinco segundos. Otra recogida reinicia el contador. Pausar detiene el contador. |
+| Combustible (C) | Llena parte de la barra. Mantén Shift o RT mientras te mueves para acelerar; cuando se agota, la nave recupera su velocidad normal. |
+
+El **taller** abre entre sectores y después de cada intento, aunque no hayas derrotado al primer jefe. Las monedas que recoges se guardan automáticamente. **Cadencia**, **Cañones**, **Maniobrabilidad**, **Depósito** e **Imán de monedas** tienen **20 niveles** cada uno. Las primeras compras cuestan entre **90 y 120 monedas**; los precios suben más deprisa en los rangos altos. Cada escalón aporta la mitad que antes y el máximo de potencia no cambia. El imán solo atrae monedas. Puedes recoger armas, escudos y combustible a menos de 30 píxeles de la nave, frente a los 20 píxeles de las monedas sin contar la atracción del imán.
+
+### Niveles de arma
+
+Las mejoras de vuelo son escasas: en cada grupo de 28 enemigos de la oleada principal, seis llevan un objeto y tres de esos son mejoras de arma. Las monedas se sueltan aparte. Los niveles 1 y 2 están disponibles desde el principio. Para obtener los niveles 3 a 6 debes comprar las licencias en orden y luego recoger las mejoras en vuelo. La licencia queda guardada, pero **no** instala el arma. Si recoges una mejora con el arma ya en el máximo que tienes desbloqueado, recibes 12 monedas.
+
+| Nivel | Mejora acumulada | Licencia |
+|---|---|---:|
+| 1 | Dos disparos rectos | — |
+| 2 | Añade dos diagonales con apertura estrecha | — |
+| 3 | Añade un láser continuo de daño reducido que se corta contra el primer enemigo | 480 monedas |
+| 4 | Abre más las dos diagonales | 760 monedas |
+| 5 | Añade dos misiles a la vez, con una cadencia más lenta que las balas | 1.150 monedas |
+| 6 | Los dos disparos rectos se convierten en cuatro | 1.650 monedas |
+
+Por **30 monedas** puedes repostar medio depósito una vez por visita, hasta el límite del tanque. El combustible sobrante pasa al siguiente sector y no se pierde al morir, tampoco si reintentas directamente después de perder la última vida. El **Blindaje** dorado aguanta un golpe y tampoco pasa a otro intento. Si llevas también el escudo azul, este absorbe el impacto sin gastar el blindaje.
+
+### Restaurar el progreso
+
+En la pantalla de título, pulsa **Restaurar progreso** y confirma. Vuelves al sector 1 con el equipo inicial, sin compras, monedas ni licencias. **Cancelar** no cambia el guardado. Para probar desde cero sin perder tu partida, cierra el juego y renombra el archivo en lugar de restaurarlo desde el menú.
+
+El guardado está en `%LOCALAPPDATA%\orbita\progreso.txt` en Windows y en `$XDG_DATA_HOME/orbita/progreso.txt` (por defecto, `~/.local/share/orbita/progreso.txt`) en Linux. Windows y WSL guardan perfiles independientes. Los rangos de un guardado con tope 10 se duplican al cargarlo: un cañón de nivel 5 se convierte en nivel 10 sin variar su daño.
+
+El tiempo mínimo antes del jefe va de **53 segundos** en el primer sector a **130 segundos** en el último, y el jefe espera a que termine la oleada. La zona de impacto de tu nave es más pequeña que su silueta. Algunas naves del primer sector caen con una sola bala, pero el Centinela alterna sus abanicos con disparos hacia tu posición. Desde el sector 3 se cruzan restos y naves sin armas que puedes esquivar o destruir. También puede aparecer una nave de rescate muy rápida, marcada con una cruz: derribarla te da una vida directamente. Desde el 8, las lanzaderas descienden despacio y sueltan embestidoras mientras siguen intactas.
+
+- **Cerrojo (6):** solo puedes dañar el núcleo cuando se abre el blindaje.
+- **Tenaza (7):** destruye los dos brazos. Después la cabeza se vuelve vulnerable y dispara más deprisa.
+- **Serpiente (8):** las cuatro secciones serpentean de lado a lado. Destruyes la sección activa y aparece la siguiente detrás; entre tanto te lanza embestidoras.
+- **Coloso (9):** entras en el casco. Las paredes limitan el movimiento lateral mientras destruyes el propulsor, la refrigeración y el reactor. Cada sistema tiene su propio patrón de ataque.
+- **Espectro (10):** una nave pequeña y ágil con salvas, misiles y un láser anunciado. Dispara más deprisa al quedarse con menos de media vida. Durante el combate entran parejas de naves frágiles: una suelta una mejora de arma y la otra un escudo. Si pierdes una vida, la siguiente pareja llega antes para que puedas recuperar equipo.
+
+Si aún te quedan vidas, la nave reaparece parpadeando y tienes tres segundos de invulnerabilidad. Al perder la última vida, la explosión y el fundido preceden a la pantalla de reintento. Al derrotar a un jefe, la fanfarria empieza en la recogida de monedas y continúa si entras al taller antes de que termine. Al derrotar a Espectro, después de recoger las últimas monedas, la nave vuela sola durante los créditos. Allí ves las mejoras compradas, los enemigos y jefes derrotados, las monedas recogidas, las vidas perdidas y el tiempo del intento. El tiempo incluye el taller y la recogida de monedas, pero no la pausa ni los créditos.
 
 ## Cómo funciona
 
@@ -46,39 +107,21 @@ Si juegas en **WSL** y el título no detecta el mando, abre la versión nativa d
 2. [`src/input.rs`](src/input.rs) convierte los eventos de teclado y de [Gilrs](https://docs.rs/gilrs/) en las mismas acciones. La lógica del juego no tiene que saber de qué dispositivo vienen.
 3. [`src/game.rs`](src/game.rs) decide qué pasa: oleadas, disparos, impactos, recompensas, compras y cambios de pantalla. Por ejemplo, para detectar un impacto también se comprueba el tramo que recorrió la bala durante el fotograma, no solo su posición final.
 4. [`src/view.rs`](src/view.rs) dibuja el estado actual. La nave se forma con triángulos, los impactos en enemigos se marcan en rojo y el HUD muestra vidas, escudos, mejoras y puntos disponibles.
+5. [`src/stage.rs`](src/stage.rs) contiene los tiempos, las oleadas y los ataques de cada sector. [`src/boss.rs`](src/boss.rs) implementa las fases y los puntos débiles. [`src/equipment.rs`](src/equipment.rs) reúne las compras y los valores del equipo.
+6. [`src/profile.rs`](src/profile.rs) guarda el saldo y las mejoras permanentes. [`src/audio.rs`](src/audio.rs) reproduce música y efectos a partir del estado del juego.
 
-## Añadir tu propio arte
+## Guías de personalización
 
-Copia los PNG que quieras usar en [`assets/`](assets/) y ejecuta `cargo +stable run --locked` desde la carpeta que contiene `Cargo.toml`. No hace falta añadirlos todos: sin imágenes, el juego sigue usando el fondo de estrellas y la nave de triángulos. Las imágenes se cargan al arrancar, así que reinicia el juego después de cambiarlas.
-
-| Archivo | Qué preparar | Dónde ajustar el dibujo |
-|---|---|---|
-| `assets/fondo.png` | Una imagen vertical. Usa 540 × 760 px (o la misma proporción) para que no se deforme. | `background` en [`view.rs`](src/view.rs) lo dibuja antes que las naves y el HUD. |
-| `assets/nave.png` | Un PNG transparente, centrado y con la proa hacia arriba. | `player_ship` en [`view.rs`](src/view.rs) lo centra en la posición de la nave y lo ajusta a un máximo de 36 px en partida. El tamaño visual no cambia las colisiones. |
-| `assets/nave-animada.png` | Una sola fila de cuatro fotogramas del mismo tamaño, sin separación. Por ejemplo, cuatro celdas de 32 × 32 px en un PNG de 128 × 32 px. | Cambia `SHIP_FRAMES` en [`art.rs`](src/art.rs) si usas otro número y `SHIP_FRAME_RATE` en [`view.rs`](src/view.rs) para ajustar la velocidad. |
-| `assets/retrato.png` | Un retrato, preferiblemente cuadrado. | Al llegar al taller entre los dos niveles, `shop` en [`view.rs`](src/view.rs) muestra el retrato, el nombre y una línea de diálogo. |
-
-[`art.rs`](src/art.rs) contiene las rutas y carga las texturas una sola vez. Si están las dos imágenes de la nave, se usa la animada; si su ancho no se puede dividir en fotogramas iguales, se intenta cargar la estática. `player_ship` calcula qué fotograma toca y lo pasa a `DrawTextureParams::source`: Macroquad dibuja solo ese recorte, no la hoja entera. Para probar una animación de seis fotogramas a doce por segundo, cambia `SHIP_FRAMES` a `6` y `SHIP_FRAME_RATE` a `12.0`.
-
-Para cambiar el diálogo, prueba a sustituir el bloque del retrato al principio de `shop` por este:
-
-```rust
-if let Some(portrait) = portrait {
-    let line = if game.credits == 0 {
-        "No quedan puntos. Puedes continuar sin comprar."
-    } else {
-        "Revisa las mejoras antes de salir."
-    };
-    draw_dialogue(portrait, "Ada", line);
-}
-```
-
-El ejemplo elige la frase según los puntos. Si quieres una conversación con varias intervenciones, guarda un índice de diálogo en [`game.rs`](src/game.rs), avánzalo al confirmar y usa ese índice para decidir qué frase dibujar. La vista solo muestra la línea; la lógica del juego decide cuándo cambia.
+- [Textos, HUD y menús](docs/interfaz.md): cambia etiquetas como `BLIND`, colores y barras sin tocar las reglas del juego.
+- [Música y efectos](docs/audio.md): sustituye las pistas de vuelo, de jefe, de fin de sector y de créditos; prepara un bucle y ajusta los volúmenes.
+- [Gráficos, animaciones y retratos](docs/graficos.md): añade tu propio arte y prueba un diálogo en el taller.
+- [Crear un enemigo](docs/enemigos.md): paso a paso, desde el movimiento y el disparo hasta su aparición y sus recompensas.
+- [Oleadas, dificultad y economía](docs/balance.md): ajusta la velocidad de la nave, los precios y la entrada de los jefes.
 
 ## Ideas para ampliarlo
 
-- **Ajustar la dificultad.** Experimenta con la cadencia en `fire`, el ritmo de las oleadas en `update_wave` o los precios en `Upgrade::price`, dentro de [`game.rs`](src/game.rs).
-- **Añadir un tercer sector.** Extrae las oleadas, las estadísticas del jefe y el nombre de cada sector a una configuración común. Así podrás añadir niveles sin repartir casos especiales entre la lógica y la interfaz.
+- **Ajustar la dificultad.** Cambia el ritmo de las oleadas y la salud de los jefes en [`stage.rs`](src/stage.rs), o la cadencia y los precios del taller en [`equipment.rs`](src/equipment.rs).
+- **Añadir otro sector.** Copia una entrada de `STAGES` en [`stage.rs`](src/stage.rs), amplía el tamaño del array y adapta el tiempo y los ataques. El taller y el final usan el número de sectores de ese array.
 - **Crear enemigos y jefes con personalidad.** Prueba formaciones, ataques que se anuncien antes de salir o un segundo patrón que se active cuando el jefe pierde la mitad de la vida.
 - **Personalizar el juego.** Empieza por sustituir una de las naves geométricas por un sprite, añadir efectos de sonido o permitir reasignar teclas y botones.
 
