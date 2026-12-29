@@ -8,7 +8,6 @@ use crate::game::{
     PAUSE_RESUME_BUTTON, PAUSE_TITLE_BUTTON, Phase, RESTORE_ACCEPT_BUTTON, RESTORE_CANCEL_BUTTON,
     TITLE_RESTORE_BUTTON, WIDTH, mode_button, sector_button,
 };
-use crate::profile::MAX_RANK;
 use crate::stage::{Attack, STAGES};
 
 const INK: Color = Color::from_rgba(9, 12, 24, 255);
@@ -775,7 +774,7 @@ fn hud(game: &Game) {
         ACCENT,
     );
     draw_text(
-        format!("ARMA {}/{}", player.weapon, game.profile.weapon_cap()),
+        format!("ARMA {}/{MAX_WEAPON}", player.weapon),
         163.0,
         26.0,
         19.0,
@@ -885,10 +884,10 @@ fn hud(game: &Game) {
 }
 
 fn shop(game: &Game, portrait: Option<&Texture2D>) {
-    panel(137.0, 574.0);
+    panel(137.0, 593.0);
     let free = game.mode == Mode::Free;
     if let Some(portrait) = portrait {
-        let line = if game.selected == ShopUpgrade::ITEMS.len() {
+        let line = if game.selected == game.shop_launch_row() {
             "Cuando quieras, al siguiente sector."
         } else if free {
             "Puedes probar el equipo sin gastar monedas."
@@ -904,8 +903,8 @@ fn shop(game: &Game, portrait: Option<&Texture2D>) {
         format!("Saldo: {} monedas", game.profile.credits)
     };
     centered(&balance, 218.0, 23, GOLD);
-    let rows_top = 233.0;
-    let row_step = 46.0;
+    let rows_top = 231.0;
+    let row_step = 39.0;
     for (index, upgrade) in ShopUpgrade::ITEMS.into_iter().enumerate() {
         let y = rows_top + index as f32 * row_step;
         let selected = game.selected == index;
@@ -917,44 +916,23 @@ fn shop(game: &Game, portrait: Option<&Texture2D>) {
             ShopUpgrade::Cannons => ("A", PURPLE),
             ShopUpgrade::Tank => ("D", ORANGE),
             ShopUpgrade::Magnet => ("I", SKYBLUE),
-            ShopUpgrade::WeaponLicense => ("L", ACCENT),
+            ShopUpgrade::Laser => ("L", ACCENT),
+            ShopUpgrade::Missiles => ("X", HIT),
             ShopUpgrade::Refuel => ("R", ORANGE),
         };
         draw_text(mark, 61.0, y + 29.0, 24.0, color);
-        let cap = game.profile.weapon_cap();
-        let weapon_picker = free && matches!(upgrade, ShopUpgrade::WeaponLicense);
-        let label = match upgrade.rank(&game.profile) {
-            Some(rank) => format!("{} · {rank}/{MAX_RANK}", upgrade.label()),
-            None if weapon_picker => format!("Arma de vuelo · {}/{MAX_WEAPON}", game.player.weapon),
-            None if matches!(upgrade, ShopUpgrade::WeaponLicense) => {
-                format!("{} · {cap}/{MAX_WEAPON}", upgrade.label())
-            }
+        let label = match upgrade.rank(&game.profile).zip(upgrade.max_rank()) {
+            Some((rank, max)) => format!("{} · {rank}/{max}", upgrade.label()),
             None => upgrade.label().to_owned(),
         };
-        draw_text(label, 85.0, y + 22.0, 22.0, STEEL);
-        let description = if weapon_picker {
-            game.player
-                .weapon
-                .checked_sub(1)
-                .map_or("Disparo básico", |index| WEAPON_NAMES[usize::from(index)])
-                .to_owned()
-        } else if free && matches!(upgrade, ShopUpgrade::Refuel) {
-            "Recarga hasta media barra".to_owned()
-        } else if matches!(upgrade, ShopUpgrade::WeaponLicense) && cap < MAX_WEAPON {
-            format!(
-                "Sig. {} · {} · Recógelo en vuelo",
-                cap + 1,
-                WEAPON_NAMES[usize::from(cap)]
-            )
+        draw_text(label, 85.0, y + 18.0, 20.0, STEEL);
+        let description = if free && matches!(upgrade, ShopUpgrade::Refuel) {
+            "Recarga hasta media barra"
         } else {
-            upgrade.description().to_owned()
+            upgrade.description()
         };
-        draw_text(description, 85.0, y + 41.0, 16.0, MUTED);
-        let unavailable = if weapon_picker {
-            None
-        } else {
-            upgrade.unavailable(&game.profile, &game.player, game.refuel_used)
-        };
+        draw_text(description, 85.0, y + 34.0, 15.0, MUTED);
+        let unavailable = upgrade.unavailable(&game.profile, &game.player, game.refuel_used);
         let price = unavailable.map_or_else(
             || {
                 if free {
@@ -974,20 +952,39 @@ fn shop(game: &Game, portrait: Option<&Texture2D>) {
             if unavailable.is_some() { MUTED } else { GOLD },
         );
     }
-    let selected = game.selected == ShopUpgrade::ITEMS.len();
-    let launch_y = rows_top + ShopUpgrade::ITEMS.len() as f32 * row_step;
+    if free {
+        let index = ShopUpgrade::ITEMS.len();
+        let y = rows_top + index as f32 * row_step;
+        menu_row(y, game.selected == index);
+        draw_text("P", 61.0, y + 27.0, 24.0, ACCENT);
+        draw_text(
+            format!("Potenciador temporal · {}/{MAX_WEAPON}", game.player.weapon),
+            85.0,
+            y + 18.0,
+            20.0,
+            STEEL,
+        );
+        let description = game
+            .player
+            .weapon
+            .checked_sub(1)
+            .map_or("Disparo básico", |index| WEAPON_NAMES[usize::from(index)]);
+        draw_text(description, 85.0, y + 34.0, 15.0, MUTED);
+    }
+    let selected = game.selected == game.shop_launch_row();
+    let launch_y = rows_top + game.shop_launch_row() as f32 * row_step;
     menu_row(launch_y, selected);
     centered(
         &format!("Despegar al sector {}", game.shop_next_level),
-        launch_y + 31.0,
+        launch_y + 26.0,
         24,
         if selected { ACCENT } else { STEEL },
     );
 
-    centered(game.message, launch_y + 66.0, 19, ACCENT);
+    centered(game.message, launch_y + 58.0, 19, ACCENT);
     centered(
         "Arriba / abajo para elegir · Intro / A para aceptar",
-        launch_y + 94.0,
+        launch_y + 86.0,
         17,
         MUTED,
     );
@@ -1157,10 +1154,10 @@ fn menu_row(y: f32, selected: bool) {
         49.0,
         y,
         WIDTH - 98.0,
-        45.0,
+        38.0,
         alpha(LINE, if selected { 0.52 } else { 0.17 }),
     );
-    draw_rectangle_lines(49.0, y, WIDTH - 98.0, 45.0, 1.0, color);
+    draw_rectangle_lines(49.0, y, WIDTH - 98.0, 38.0, 1.0, color);
 }
 
 fn notice(text: &str, color: Color) {

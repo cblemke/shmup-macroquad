@@ -1,15 +1,12 @@
 use macroquad::prelude::*;
 
-use crate::profile::{MAX_RANK, MAX_WEAPON_LICENSES, Profile};
+use crate::profile::{MAX_RANK, MAX_SPECIAL_RANK, Profile};
 
-pub const FREE_WEAPON_LEVELS: u8 = 2;
-pub const MAX_WEAPON: u8 = FREE_WEAPON_LEVELS + MAX_WEAPON_LICENSES;
+pub const MAX_WEAPON: u8 = 4;
 pub const WEAPON_NAMES: [&str; MAX_WEAPON as usize] = [
     "Disparo doble",
-    "Apertura estrecha",
-    "Láser continuo",
+    "Apertura en ángulo",
     "Apertura amplia",
-    "Misiles dobles",
     "Disparo cuádruple",
 ];
 pub const SHIELD_TIME: f32 = 5.0;
@@ -24,19 +21,21 @@ pub enum ShopUpgrade {
     Handling,
     Tank,
     Magnet,
-    WeaponLicense,
+    Laser,
+    Missiles,
     Refuel,
     Armour,
 }
 
 impl ShopUpgrade {
-    pub const ITEMS: [Self; 8] = [
+    pub const ITEMS: [Self; 9] = [
         Self::Cadence,
         Self::Cannons,
         Self::Handling,
         Self::Tank,
         Self::Magnet,
-        Self::WeaponLicense,
+        Self::Laser,
+        Self::Missiles,
         Self::Refuel,
         Self::Armour,
     ];
@@ -48,7 +47,8 @@ impl ShopUpgrade {
             Self::Handling => "Maniobrabilidad",
             Self::Tank => "Depósito",
             Self::Magnet => "Imán de monedas",
-            Self::WeaponLicense => "Licencias de arma",
+            Self::Laser => "Láser",
+            Self::Missiles => "Misiles dobles",
             Self::Refuel => "Repostar medio depósito",
             Self::Armour => "Blindaje",
         }
@@ -61,7 +61,8 @@ impl ShopUpgrade {
             Self::Handling => "Velocidad base · Permanente",
             Self::Tank => "Capacidad de combustible · Permanente",
             Self::Magnet => "Alcance de recogida de monedas · Permanente",
-            Self::WeaponLicense => "Desbloqueo permanente · Recógelo en vuelo",
+            Self::Laser => "Más daño · Perfora al nivel 10",
+            Self::Missiles => "Más daño, cadencia y velocidad",
             Self::Refuel => "Recarga hasta media barra · Una vez por visita",
             Self::Armour => "Absorbe un golpe · Solo para este intento",
         }
@@ -74,7 +75,17 @@ impl ShopUpgrade {
             Self::Handling => Some(profile.speed),
             Self::Tank => Some(profile.tank),
             Self::Magnet => Some(profile.magnet),
+            Self::Laser => Some(profile.laser),
+            Self::Missiles => Some(profile.missiles),
             _ => None,
+        }
+    }
+
+    pub fn max_rank(self) -> Option<u8> {
+        match self {
+            Self::Laser | Self::Missiles => Some(MAX_SPECIAL_RANK),
+            Self::Refuel | Self::Armour => None,
+            _ => Some(MAX_RANK),
         }
     }
 
@@ -84,17 +95,18 @@ impl ShopUpgrade {
             Self::Cannons => (120, 22),
             Self::Handling => (100, 18),
             Self::Tank | Self::Magnet => (95, 18),
-            Self::WeaponLicense => {
-                return [480, 760, 1150, 1650]
-                    .get(usize::from(profile.weapon_licenses))
-                    .copied()
-                    .unwrap_or(0);
-            }
+            Self::Laser => (480, 120),
+            Self::Missiles => (850, 150),
             Self::Refuel => return 30,
             Self::Armour => return 35,
         };
         let rank = u32::from(self.rank(profile).unwrap_or_default());
-        base + step * rank + 2 * rank.pow(2)
+        let curve = if matches!(self, Self::Laser | Self::Missiles) {
+            12
+        } else {
+            2
+        };
+        base + step * rank + curve * rank.pow(2)
     }
 
     pub fn unavailable(
@@ -107,8 +119,13 @@ impl ShopUpgrade {
             Self::Armour if player.armour => Some("Equipado"),
             Self::Refuel if refuel_used => Some("Ya repostado"),
             Self::Refuel if player.fuel >= profile.max_fuel() => Some("Depósito lleno"),
-            Self::WeaponLicense if profile.weapon_cap() == MAX_WEAPON => Some("Todo abierto"),
-            _ if self.rank(profile) == Some(MAX_RANK) => Some("Nivel máximo"),
+            _ if self
+                .rank(profile)
+                .zip(self.max_rank())
+                .is_some_and(|(rank, max)| rank >= max) =>
+            {
+                Some("Nivel máximo")
+            }
             _ => None,
         }
     }
@@ -120,7 +137,8 @@ impl ShopUpgrade {
             Self::Handling => profile.speed += 1,
             Self::Tank => profile.tank += 1,
             Self::Magnet => profile.magnet += 1,
-            Self::WeaponLicense => profile.weapon_licenses += 1,
+            Self::Laser => profile.laser += 1,
+            Self::Missiles => profile.missiles += 1,
             Self::Refuel => player.add_fuel(profile.max_fuel() / 2.0, profile),
             Self::Armour => player.armour = true,
         }
@@ -128,8 +146,20 @@ impl ShopUpgrade {
 }
 
 impl Profile {
-    pub fn weapon_cap(&self) -> u8 {
-        FREE_WEAPON_LEVELS + self.weapon_licenses
+    pub fn laser_damage(&self) -> u16 {
+        2 + u16::from(self.laser)
+    }
+
+    pub fn missile_damage(&self) -> u16 {
+        16 + 5 * u16::from(self.missiles)
+    }
+
+    pub fn missile_interval(&self) -> f32 {
+        1.20 - 0.055 * f32::from(self.missiles)
+    }
+
+    pub fn missile_speed(&self) -> f32 {
+        404.0 + 16.0 * f32::from(self.missiles)
     }
 
     pub fn max_fuel(&self) -> f32 {

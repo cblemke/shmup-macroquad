@@ -2,8 +2,8 @@ use macroquad::prelude::*;
 
 use crate::equipment::HP_UNIT;
 use crate::game::{
-    Bullet, Enemy, EnemyKind, HUD_HEIGHT, SIDE_LANE_WIDTH, WIDTH, falling_bullet, laser_contact_y,
-    shot_hits, touching,
+    Bullet, Enemy, EnemyKind, HUD_HEIGHT, SIDE_LANE_WIDTH, WIDTH, enemy_can_fire, falling_bullet,
+    laser_contact_y, shot_hits, touching,
 };
 use crate::stage::{Attack, BossForm, Stage};
 
@@ -222,7 +222,7 @@ impl Boss {
         self.age += dt;
         let lock_rival = self
             .rival_beam(stage)
-            .is_some_and(|(origin, active)| active || origin.y + 16.0 < target.y);
+            .is_some_and(|(origin, active)| active || enemy_can_fire(origin, target));
         match &mut self.rig {
             Rig::Shutter { time } => *time = (*time + dt) % SHUTTER_CYCLE,
             Rig::Arms { flash, .. } => {
@@ -259,7 +259,7 @@ impl Boss {
         {
             for (index, hp) in arms.into_iter().enumerate() {
                 let arm_origin = Self::arm_position(self.position, index) + vec2(0.0, 20.0);
-                if hp > 0 && arm_origin.y + 16.0 < target.y {
+                if hp > 0 && enemy_can_fire(arm_origin, target) {
                     let aim = aimed_angle(arm_origin, target);
                     for offset in [-0.32, -0.15, 0.0, 0.15, 0.32] {
                         bullets.push(falling_bullet(
@@ -273,7 +273,7 @@ impl Boss {
             }
             self.shot_delay = stage.boss_interval;
         } else {
-            let has_target = origin.y + 16.0 < target.y;
+            let has_target = enemy_can_fire(origin, target);
             if has_target {
                 let attack = self.next_attack(stage);
                 if attack == Attack::Beam

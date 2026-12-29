@@ -19,7 +19,7 @@ En `draw_text(texto, x, y, tamaño, color)`, `x` parte del borde izquierdo y `y`
 
 - Los colores de la interfaz están al principio de [`src/view.rs`](../src/view.rs). Si solo quieres recolorear el blindaje, cambia el color de su llamada a `draw_text`: cambiar `GOLD` afecta también a otros elementos que lo usan.
 - La barra de combustible usa dos rectángulos superpuestos. El primero dibuja la pista y el segundo se llena con la fracción `player.fuel / game.profile.max_fuel()`. Si cambias su posición o ancho, ajusta los dos rectángulos.
-- El título y el taller se dibujan en `title` y `shop`. Los nombres y descripciones de las mejoras vienen de `ShopUpgrade::label` y `description` en [`src/equipment.rs`](../src/equipment.rs); los mensajes de compra salen de `update_shop` en [`src/game.rs`](../src/game.rs).
-- Si mueves un botón que responde a clics, revisa su rectángulo en [`src/game.rs`](../src/game.rs). Por ejemplo, `mode_button` se usa para dibujar las opciones de la pantalla de título y detectar el clic en el mismo sitio. Prueba también teclado y mando.
+- El título y el taller se dibujan en `title` y `shop`. Los nombres y descripciones de las mejoras vienen de `ShopUpgrade::label` y `description` en [`src/equipment.rs`](../src/equipment.rs); los mensajes de compra salen de `update_shop` en [`src/game/menus.rs`](../src/game/menus.rs).
+- Si mueves un botón que responde a clics, revisa su rectángulo en [`src/game/menus.rs`](../src/game/menus.rs). Por ejemplo, `mode_button` se usa para dibujar las opciones de la pantalla de título y detectar el clic en el mismo sitio. Prueba también teclado y mando.
 
 [Volver al README](../README.md#guías-de-personalización)

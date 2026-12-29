@@ -24,7 +24,7 @@ if let Some(portrait) = portrait {
 }
 ```
 
-El ejemplo elige la frase según el saldo. Si quieres una conversación con varias intervenciones, guarda un índice de diálogo en [`game.rs`](../src/game.rs), avánzalo al confirmar y usa ese índice para decidir qué frase dibujar. La vista solo muestra la línea; la lógica del juego decide cuándo cambia.
+El ejemplo elige la frase según el saldo. Si quieres una conversación con varias intervenciones, guarda un índice de diálogo en [`game.rs`](../src/game.rs), avánzalo al confirmar en [`menus.rs`](../src/game/menus.rs) y usa ese índice para decidir qué frase dibujar. La vista solo muestra la línea; la lógica del juego decide cuándo cambia.
 
 ## Cambiar un enemigo o un jefe
 

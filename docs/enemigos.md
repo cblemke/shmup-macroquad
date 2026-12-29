@@ -6,7 +6,7 @@ Los fragmentos muestran qué añadir o sustituir en cada función. Completa los 
 
 ## 1. Darle un tipo, un tamaño y vida
 
-En [`src/game.rs`](../src/game.rs), añade `Wasp,` a `EnemyKind`. En el `match` de `Enemy::new` añade:
+En [`src/game/enemies.rs`](../src/game/enemies.rs), añade `Wasp,` a `EnemyKind`. En el `match` de `Enemy::new` añade:
 
 ```rust
 EnemyKind::Wasp => (16.0, 3 * HP_UNIT),
@@ -46,11 +46,11 @@ En el mismo `Enemy::advance`, añade esta rama al `match` que calcula `(fan, sal
 EnemyKind::Wasp => (&[-0.22, 0.0, 0.22], 2, 0.18, 1.8, 5.0),
 ```
 
-Cada salva tiene tres balas, con esos ángulos en radianes respecto a la dirección de apuntado. Salen dos salvas separadas por 0,18 segundos y luego la Avispa espera 1,8 segundos antes de repetir. La lógica común solo le deja disparar si está por encima del jugador. En modo experto, el juego añade automáticamente la segunda tanda de balas.
+Cada salva tiene tres balas, con esos ángulos en radianes respecto a la dirección de apuntado. Salen dos salvas separadas por 0,18 segundos y luego la Avispa espera 1,8 segundos antes de repetir. La lógica común solo le deja disparar si está por encima del jugador y su punto de disparo no ha pasado de `ENEMY_FIRE_LIMIT_Y`. En modo experto, el juego añade automáticamente la segunda tanda de balas.
 
 ## 4. Hacer que aparezca y suelte monedas
 
-En `Game::spawn_enemy`, inserta esta rama **después** de la que elige `EnemyKind::Rammer` y **antes** de `else if self.level == 1`:
+En `Game::spawn_enemy` de [`src/game/waves.rs`](../src/game/waves.rs), inserta esta rama **después** de la que elige `EnemyKind::Rammer` y **antes** de `else if self.level == 1`:
 
 ```rust
 } else if self.level >= 3 && index % 9 == 4 {
@@ -59,7 +59,7 @@ En `Game::spawn_enemy`, inserta esta rama **después** de la que elige `EnemyKin
 
 Con esto la Avispa puede ocupar los puestos 4, 13, 22… de la oleada, contando desde cero, salvo que un enemigo especial tenga prioridad. Sustituye una nave de la oleada principal en lugar de sumar otra, conserva su carril y usa el mismo sistema de objetos de mejora.
 
-Para que dé 16 monedas, añade `EnemyKind::Wasp => 16,` al `match` de `let amount` en `update_shots`. Las monedas se sueltan al destruirla y hay que recogerlas; no van directamente al saldo.
+Para que dé 16 monedas, añade `EnemyKind::Wasp => 16,` al `match` de `let amount` en `update_shots` de [`src/game/combat.rs`](../src/game/combat.rs). Las monedas se sueltan al destruirla y hay que recogerlas; no van directamente al saldo.
 
 ## 5. Darle una silueta
 
@@ -84,7 +84,7 @@ EnemyKind::Wasp => {
 
 - Ejecuta `cargo +stable run --locked` desde la raíz y elige el sector 3 en **modo libre**. La Avispa es el triángulo con el centro dorado. Comprueba el zigzag, el intervalo entre salvas y el botín al destruirla.
 - Juega también el sector 2 para confirmar que no aparece y revisa que al esquivar la Avispa todavía puedas evitar los disparos de las otras naves.
-- Ejecuta `cargo +stable test --locked`. Con esta aparición, el recuento de blindadas del sector 3 en `early_sectors_favour_one_shot_ships_over_armoured_ships` cambia de 10 a 8 en los primeros 24 puestos. Actualiza esa expectativa y, si vas a conservar el enemigo, añade una comprobación de sus tres apariciones.
+- Ejecuta `cargo +stable test --locked`. Con esta aparición, el recuento de blindadas del sector 3 en `early_sectors_favour_one_shot_ships_over_armoured_ships`, en [`src/game/tests/waves.rs`](../src/game/tests/waves.rs), cambia de 10 a 8 en los primeros 24 puestos. Actualiza esa expectativa y, si vas a conservar el enemigo, añade una comprobación de sus tres apariciones.
 - Para un segundo diseño, parte de un comportamiento existente: `Battery` se detiene antes de disparar, `Rammer` intenta interceptar al jugador y `Carrier` despliega otras naves. Para ajustar la frecuencia y dificultad del sector, consulta la [guía de balance](balance.md#oleadas-y-jefes).
 
 [Volver al README](../README.md#guías-de-personalización)

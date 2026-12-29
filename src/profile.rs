@@ -3,7 +3,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 pub const MAX_RANK: u8 = 20;
-pub const MAX_WEAPON_LICENSES: u8 = 4;
+pub const MAX_SPECIAL_RANK: u8 = 10;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Profile {
@@ -13,7 +13,8 @@ pub struct Profile {
     pub speed: u8,
     pub damage: u8,
     pub tank: u8,
-    pub weapon_licenses: u8,
+    pub laser: u8,
+    pub missiles: u8,
 }
 
 impl Profile {
@@ -31,7 +32,9 @@ impl Profile {
                         0
                     }
                 }
-                "orbita-v2" | "orbita-v3" | "orbita-v4" => fields.next()?.parse().ok()?,
+                "orbita-v2" | "orbita-v3" | "orbita-v4" | "orbita-v5" => {
+                    fields.next()?.parse().ok()?
+                }
                 _ => return None,
             },
             speed: fields.next()?.parse().ok()?,
@@ -42,13 +45,29 @@ impl Profile {
             } else {
                 0
             },
-            weapon_licenses: if matches!(version, "orbita-v3" | "orbita-v4") {
-                fields.next()?.parse().ok()?
-            } else {
-                0
-            },
+            ..Self::default()
         };
-        if fields.next().is_some() || profile.weapon_licenses > MAX_WEAPON_LICENSES {
+        match version {
+            "orbita-v3" | "orbita-v4" => {
+                let licenses: u8 = fields.next()?.parse().ok()?;
+                if licenses > 4 {
+                    return None;
+                }
+                // Las licencias de láser y apertura amplia pasan al láser;
+                // las de misiles y disparo cuádruple pasan a los misiles.
+                profile.laser = licenses.min(2);
+                profile.missiles = licenses.saturating_sub(2);
+            }
+            "orbita-v5" => {
+                profile.laser = fields.next()?.parse().ok()?;
+                profile.missiles = fields.next()?.parse().ok()?;
+            }
+            _ => {}
+        }
+        if fields.next().is_some()
+            || profile.laser > MAX_SPECIAL_RANK
+            || profile.missiles > MAX_SPECIAL_RANK
+        {
             return None;
         }
         for rank in [
@@ -99,14 +118,15 @@ impl Profile {
         fs::write(
             &temporary,
             format!(
-                "orbita-v4\n{} {} {} {} {} {} {}\n",
+                "orbita-v5\n{} {} {} {} {} {} {} {}\n",
                 self.credits,
                 self.cadence,
                 self.speed,
                 self.damage,
                 self.tank,
                 self.magnet,
-                self.weapon_licenses
+                self.laser,
+                self.missiles
             ),
         )?;
         fs::rename(&temporary, path)
@@ -130,7 +150,8 @@ mod tests {
             damage: 8,
             tank: 5,
             magnet: 3,
-            weapon_licenses: 4,
+            laser: 6,
+            missiles: 10,
         };
         profile.save(&path).unwrap();
         assert_eq!(Profile::load(&path).unwrap(), profile);
@@ -140,12 +161,7 @@ mod tests {
         assert!(Profile::decode("orbita-v1\n0 false 11 0 0").is_none());
         assert!(Profile::decode("orbita-v2\n0 0 1 4 2 11").is_none());
         assert!(Profile::decode("orbita-v3\n0 0 1 4 2 0 5").is_none());
-        assert_eq!(
-            Profile::decode("orbita-v2\n40 3 2 1 0 5")
-                .unwrap()
-                .weapon_licenses,
-            0
-        );
+        assert_eq!(Profile::decode("orbita-v2\n40 3 2 1 0 5").unwrap().laser, 0);
         let migrated = Profile::decode("orbita-v1\n401 true 4 8 5").unwrap();
         assert_eq!(
             migrated,
@@ -156,7 +172,8 @@ mod tests {
                 damage: 16,
                 tank: 10,
                 magnet: 0,
-                weapon_licenses: 0,
+                laser: 0,
+                missiles: 0,
             }
         );
         assert_eq!(
@@ -168,10 +185,12 @@ mod tests {
                 damage: 16,
                 tank: 10,
                 magnet: 6,
-                weapon_licenses: 4
+                laser: 2,
+                missiles: 2,
             }
         );
         assert!(Profile::decode("orbita-v4\n0 0 0 0 0 21 0").is_none());
+        assert!(Profile::decode("orbita-v5\n0 0 0 0 0 0 0 11").is_none());
         fs::remove_dir_all(folder).unwrap();
     }
 }
